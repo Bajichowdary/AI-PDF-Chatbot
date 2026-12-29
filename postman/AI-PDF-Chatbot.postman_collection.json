@@ -1,0 +1,127 @@
+{
+  "info": {
+    "_postman_id": "5e919d60-53ea-4f78-9a32-2c2114ea2391",
+    "name": "AI PDF Chatbot",
+    "description": "Upload PDFs and ask grounded questions. Save the returned sessionId as {{sessionId}} to continue the conversation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "documentId", "value": "" },
+    { "key": "sessionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Upload PDF",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body.id) pm.collectionVariables.set('documentId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "file", "type": "file", "src": "" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/documents/upload",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "documents", "upload"]
+        }
+      }
+    },
+    {
+      "name": "List documents",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/documents",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "documents"]
+        }
+      }
+    },
+    {
+      "name": "Get document",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "documents", "{{documentId}}"]
+        }
+      }
+    },
+    {
+      "name": "Ask a question",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sessionId = pm.collectionVariables.get('sessionId');",
+              "if (sessionId) pm.request.body.update(pm.request.body.raw.replace('\"sessionId\": null', `\"sessionId\": \"${sessionId}\"`));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body.sessionId) pm.collectionVariables.set('sessionId', body.sessionId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionId\": null,\n  \"question\": \"What are the main points?\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/chat/ask",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "chat", "ask"]
+        }
+      }
+    },
+    {
+      "name": "Chat history",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/chat/history/{{sessionId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "chat", "history", "{{sessionId}}"]
+        }
+      }
+    },
+    {
+      "name": "Delete document",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "documents", "{{documentId}}"]
+        }
+      }
+    }
+  ]
+}
